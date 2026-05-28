@@ -1,33 +1,33 @@
 --[[
     SN2PropulsionTweaks — Underwater speed tuning for Subnautica 2
 
-    Version : 1.0.0
+    Version : 1.1.0
     Author  : MorlachAU
     License : MIT (see LICENSE)
 
-    Two sliders, deliberately conservative (speed clips through terrain at
-    high values):
-      - Swim Speed (1-2x)     -> player base swim speed. 2x = the game's natural
-                                 max-swim ceiling (the speed you'd hit with
-                                 Improved Fins + Wakemaker), available always.
-                                 The game soft-caps swim speed there, which
-                                 doubles as a safety ceiling against clipping.
-      - Vehicle Speed (1-2x)  -> Tadpole swim acceleration -> higher top speed.
+    Simple ON/OFF toggles (the effect is binary — the game soft-caps swim speed
+    at ~2x base, so there's nothing meaningful between vanilla and the ceiling):
+      - Faster Swimming  -> player base swim speed x2 (the game's max-swim ceiling)
+      - Faster Tadpole   -> Tadpole swim acceleration x2 (higher top speed)
+    Turning a toggle OFF restores the vanilla value.
 
     Targets (UE4SS dumps):
       - /Script/UWEAbilitySystem.UWEMovementSetComponent:SetBaseSwimSpeed()  (player)
       - /Script/UWEMovement.UWESubmersibleMovementComponent:MaxSwimAcceleration (Tadpole)
 
     Safety: player-only for swim (owner-matched so creatures aren't sped up);
-    everything capped at 2x. Single-player / host only (server-authoritative).
+    2x is the game's natural ceiling. Single-player / host only.
 ]]
 
 local ConfigManager = require("ConfigManager")
 
+local SWIM_FACTOR    = 2.0   -- the game's max-swim ceiling (~2x base)
+local VEHICLE_FACTOR = 2.0   -- Tadpole acceleration boost (clip-safe cap)
+
 local MOD_INFO = {
     name = "SN2PropulsionTweaks",
     display = "Propulsion Tweaks",
-    version = "1.0.0",
+    version = "1.1.0",
     -- After publishing, uncomment + fill in for in-game View on Nexus/GitHub buttons:
     -- github   = "MorlachAU/SN2PropulsionTweaks",
     -- nexus_id = "XXX",
@@ -38,19 +38,13 @@ local SETTINGS = {
       description = "Write each apply step to UE4SS.log for troubleshooting.",
       type = "toggle", default = false },
 
-    { key = "SwimEnabled", title = "Faster Swimming",
-      description = "Swim at the game's max swim speed without needing fins. Fins/Wakemaker still feel snappy on top.",
+    { key = "FasterSwimming", title = "Faster Swimming",
+      description = "Swim at the game's max swim speed (about 2x), without needing fins. Off = vanilla. Fins/Wakemaker still stack on top.",
       type = "toggle", default = true },
-    { key = "SwimSpeedMult", title = "Swim Speed (x)",
-      description = "1x = vanilla, 2x = the game's max swim ceiling. The game soft-caps swim speed here, so this is intentionally limited to 2x (higher would just clamp, and risks clipping).",
-      type = "slider", default = 2, min = 1, max = 2, step = 1, format = "integer", enabled_by = "SwimEnabled" },
 
-    { key = "VehicleEnabled", title = "Faster Tadpole",
-      description = "Increase the Tadpole vehicle's acceleration and top speed.",
+    { key = "FasterTadpole", title = "Faster Tadpole",
+      description = "Boost the Tadpole vehicle's acceleration and top speed (2x). Off = vanilla.",
       type = "toggle", default = true },
-    { key = "VehicleSpeedMult", title = "Vehicle Speed (x)",
-      description = "1x = vanilla. Hard-capped at 2x - vehicles clip through the seafloor far more easily than a swimming player.",
-      type = "slider", default = 2, min = 1, max = 2, step = 1, format = "integer", enabled_by = "VehicleEnabled" },
 }
 
 local ConfigLib = ConfigManager.Setup(MOD_INFO, SETTINGS)
@@ -58,8 +52,8 @@ ConfigLib:WriteManifest()
 
 local Config = {
     Debug = false,
-    SwimEnabled = true,    SwimSpeedMult = 2,
-    VehicleEnabled = true, VehicleSpeedMult = 2,
+    FasterSwimming = true,
+    FasterTadpole  = true,
 }
 
 local function dbg(msg)
@@ -103,7 +97,6 @@ local function getPlayerMoveComp(pawnName)
 end
 
 local function applySwim(pawnName)
-    if not Config.SwimEnabled then return end
     local comp = getPlayerMoveComp(pawnName)
     if not comp then dbg("player movement component not found yet"); return end
     pcall(function()
@@ -112,8 +105,9 @@ local function applySwim(pawnName)
             if b and b > 0 then BaseSwim = b end
         end
         if BaseSwim then
-            comp:SetBaseSwimSpeed(BaseSwim * Config.SwimSpeedMult)
-            dbg("SetBaseSwimSpeed " .. tostring(BaseSwim) .. " -> " .. tostring(BaseSwim * Config.SwimSpeedMult))
+            local factor = Config.FasterSwimming and SWIM_FACTOR or 1.0
+            comp:SetBaseSwimSpeed(BaseSwim * factor)
+            dbg("SetBaseSwimSpeed -> " .. tostring(BaseSwim * factor) .. " (factor " .. tostring(factor) .. ")")
         end
     end)
 end
@@ -124,9 +118,9 @@ end
 local VehBase = {}  -- fullname -> base MaxSwimAcceleration
 
 local function applyVehicle()
-    if not Config.VehicleEnabled then return end
     local comps = FindAllOf("UWESubmersibleMovementComponent")
     if not comps then return end
+    local factor = Config.FasterTadpole and VEHICLE_FACTOR or 1.0
     for _, c in pairs(comps) do
         if c:IsValid() then
             pcall(function()
@@ -135,10 +129,10 @@ local function applyVehicle()
                     local b = c.MaxSwimAcceleration
                     if b and b > 0 then VehBase[k] = b else return end
                 end
-                local target = VehBase[k] * Config.VehicleSpeedMult
+                local target = VehBase[k] * factor
                 if math.abs((c.MaxSwimAcceleration or 0) - target) > 0.001 then
                     c.MaxSwimAcceleration = target
-                    dbg("Tadpole MaxSwimAcceleration " .. tostring(VehBase[k]) .. " -> " .. tostring(target))
+                    dbg("Tadpole MaxSwimAcceleration -> " .. tostring(target) .. " (factor " .. tostring(factor) .. ")")
                 end
             end)
         end

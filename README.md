@@ -6,15 +6,15 @@
 
 ## What it does
 
-| Slider | Range | Default | Effect |
-|---|---|---|---|
-| **Swim Speed** | 1–2× | 2× | Swim at the game's natural max-swim speed *without needing fins equipped*. Fins and the Wakemaker still stack on top. |
-| **Vehicle Speed (Tadpole)** | 1–2× | 2× | Increases the Tadpole's acceleration → higher cruising speed. |
+| Toggle | Effect |
+|---|---|
+| **Faster Swimming** | Swim at the game's natural max-swim speed (~2×) *without needing fins equipped*. Fins and the Wakemaker still stack on top. Off = vanilla. |
+| **Faster Tadpole** | Increases the Tadpole's acceleration → higher cruising speed (2×). Off = vanilla. |
 
-Each has its own toggle. Set anything to `1×` for vanilla.
+Simple ON/OFF — flip a toggle off and the vanilla value is restored.
 
-### Why only 2×?
-This is intentional, not a limitation. Subnautica 2 **soft-caps swim speed** at roughly 2× base (the ceiling you'd hit with Improved Fins + Wakemaker) — push past it and the game just clamps you. Beyond that, higher speeds start **clipping through terrain and outrunning world streaming** (you fall through unloaded seafloor). So the mod stops where it stays safe and useful. The Tadpole is capped at 2× for the same reason — fast vehicles punch through geometry far more easily than a swimming player.
+### Why just on/off (no slider)?
+The effect is binary. Subnautica 2 **soft-caps swim speed** at roughly 2× base (the ceiling you'd hit with Improved Fins + Wakemaker) — push past it and the game just clamps you, and higher speeds start **clipping through terrain and outrunning world streaming**. So there's nothing meaningful between "vanilla" and "the ceiling" — a toggle says exactly that. The Tadpole is held to 2× for the same safety reason: fast vehicles punch through geometry far more easily than a swimming player.
 
 ---
 
@@ -51,10 +51,10 @@ Movement is server-authoritative, so this works in single-player and for the **h
 
 | Aspect | Target | Method |
 |---|---|---|
-| Swim speed | `UWEMovementSetComponent:SetBaseSwimSpeed()` | Proper setter UFunction, applied **only to the local player pawn's** component (matched by owner, so creatures aren't sped up). |
-| Tadpole speed | `UWESubmersibleMovementComponent.MaxSwimAcceleration` | Direct write (× multiplier). Higher acceleration → higher thrust-vs-drag top speed. |
+| Swim speed | `UWEMovementSetComponent:SetBaseSwimSpeed()` | Proper setter UFunction, applied **only to the local player pawn's** component (matched by owner, so creatures aren't sped up). ×2 when on, ×1 (vanilla) when off. |
+| Tadpole speed | `UWESubmersibleMovementComponent.MaxSwimAcceleration` | Direct write. Higher acceleration → higher thrust-vs-drag top speed. ×2 when on, ×1 when off. |
 
-Vanilla base values are snapshotted once so changing a slider always recomputes from the true baseline. Deliberately **not** touched: creatures, swimming friction, turn rate, water currents.
+Vanilla base values are snapshotted once so toggling off cleanly restores the original. Deliberately **not** touched: creatures, swimming friction, turn rate, water currents.
 
 ---
 
@@ -74,5 +74,9 @@ MIT — see [LICENSE](./LICENSE).
 
 ## Changelog
 
+### 1.1.0
+- Simplified to ON/OFF toggles. The effect is binary (the game soft-caps swim speed at ~2×), so the 1–2× sliders were redundant with the enable toggles.
+- Toggling off now cleanly restores the vanilla value.
+
 ### 1.0.0
-- Initial release: player swim speed (1–2×) and Tadpole speed (1–2×), with SN2ModSettings sliders and per-aspect toggles. Conservative caps for clipping safety.
+- Initial release: player swim speed and Tadpole speed via SN2ModSettings sliders. Conservative caps for clipping safety.
