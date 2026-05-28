@@ -74,6 +74,9 @@ MIT — see [LICENSE](./LICENSE).
 
 ## Changelog
 
+### 1.1.1
+- Added Nexus + GitHub metadata so SN2ModSettings shows "View on Nexus" / "View on GitHub" buttons. No gameplay changes.
+
 ### 1.1.0
 - Simplified to ON/OFF toggles. The effect is binary (the game soft-caps swim speed at ~2×), so the 1–2× sliders were redundant with the enable toggles.
 - Toggling off now cleanly restores the vanilla value.

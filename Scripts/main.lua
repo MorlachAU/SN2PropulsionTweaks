@@ -1,7 +1,7 @@
 --[[
     SN2PropulsionTweaks — Underwater speed tuning for Subnautica 2
 
-    Version : 1.1.0
+    Version : 1.1.1
     Author  : MorlachAU
     License : MIT (see LICENSE)
 
@@ -27,10 +27,9 @@ local VEHICLE_FACTOR = 2.0   -- Tadpole acceleration boost (clip-safe cap)
 local MOD_INFO = {
     name = "SN2PropulsionTweaks",
     display = "Propulsion Tweaks",
-    version = "1.1.0",
-    -- After publishing, uncomment + fill in for in-game View on Nexus/GitHub buttons:
-    -- github   = "MorlachAU/SN2PropulsionTweaks",
-    -- nexus_id = "XXX",
+    version = "1.1.1",
+    github   = "MorlachAU/SN2PropulsionTweaks",
+    nexus_id = "326",  -- nexusmods.com/subnautica2/mods/326
 }
 
 local SETTINGS = {
